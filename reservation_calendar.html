@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>예약 캘린더 - 군산문화관광재단</title>
+  <link rel="stylesheet" href="https://gunsancf.or.kr/vendors/FullCalendar/main.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+      background: #f4f6f9;
+      color: #2d3748;
+      min-height: 100vh;
+    }
+
+    .page-header {
+      background: #1a3a6b;
+      color: #fff;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .page-header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .page-header .subtitle {
+      font-size: 13px;
+      opacity: 0.7;
+      margin-left: auto;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .toolbar label {
+      font-size: 13px;
+      color: #718096;
+      font-weight: 500;
+    }
+
+    .toolbar select {
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #fff;
+      color: #2d3748;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .toolbar select:focus {
+      border-color: #1a3a6b;
+    }
+
+    .btn-refresh {
+      margin-left: auto;
+      padding: 7px 16px;
+      background: #1a3a6b;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-refresh:hover { background: #15306090; }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 0 32px 12px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #718096;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .calendar-wrap {
+      padding: 24px 32px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    #calendar {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      padding: 20px;
+    }
+
+    /* FullCalendar 커스터마이징 */
+    .fc .fc-toolbar-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1a3a6b;
+    }
+
+    .fc .fc-button-primary {
+      background: #1a3a6b !important;
+      border-color: #1a3a6b !important;
+      font-size: 13px;
+    }
+
+    .fc .fc-button-primary:hover {
+      background: #153060 !important;
+      border-color: #153060 !important;
+    }
+
+    .fc .fc-daygrid-day-number {
+      font-size: 13px;
+      color: #4a5568;
+    }
+
+    .fc .fc-col-header-cell-cushion {
+      font-size: 12px;
+      font-weight: 600;
+      color: #718096;
+    }
+
+    .fc-event {
+      border: none !important;
+      border-radius: 4px !important;
+      font-size: 11px !important;
+      padding: 2px 5px !important;
+      cursor: pointer;
+    }
+
+    .fc-event.status-regist    { background: #ed8936 !important; }
+    .fc-event.status-confirmed { background: #3182ce !important; }
+    .fc-event.status-completed { background: #38a169 !important; }
+
+    /* 상세 패널 */
+    .detail-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 1000;
+    }
+
+    .detail-panel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      height: 100vh;
+      background: #fff;
+      z-index: 1001;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.12);
+      transition: right 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-panel.open { right: 0; }
+
+    .detail-header {
+      background: #1a3a6b;
+      color: #fff;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .detail-header h2 { font-size: 16px; font-weight: 600; }
+
+    .detail-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      opacity: 0.8;
+    }
+
+    .detail-close:hover { opacity: 1; }
+
+    .detail-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .detail-status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .status-badge-regist    { background: #fef3e2; color: #c05621; }
+    .status-badge-confirmed { background: #ebf4ff; color: #1a56db; }
+    .status-badge-completed { background: #f0fff4; color: #276749; }
+
+    .detail-section {
+      margin-bottom: 20px;
+    }
+
+    .detail-section h3 {
+      font-size: 12px;
+      font-weight: 600;
+      color: #718096;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .detail-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .detail-row dt {
+      color: #718096;
+      min-width: 90px;
+      flex-shrink: 0;
+    }
+
+    .detail-row dd {
+      color: #2d3748;
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .loading-msg {
+      text-align: center;
+      padding: 60px 20px;
+      color: #a0aec0;
+      font-size: 14px;
+    }
+
+    .error-msg {
+      text-align: center;
+      padding: 60px 20px;
+      color: #e53e3e;
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .page-header { padding: 14px 16px; }
+      .toolbar, .legend { padding: 12px 16px; }
+      .calendar-wrap { padding: 12px 16px; }
+      #calendar { padding: 10px; }
+      .detail-panel { width: 100%; right: -100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>📅 예약 캘린더</h1>
+  <span class="subtitle">군산문화관광재단 관리자</span>
+</div>
+
+<div class="toolbar">
+  <label>예약상태</label>
+  <select id="filterStatus">
+    <option value="">전체</option>
+    <option value="regist">예약접수</option>
+    <option value="confirmed">예약확정</option>
+    <option value="completed">이용완료</option>
+  </select>
+  <button class="btn-refresh" onclick="refreshCalendar()">🔄 새로고침</button>
+</div>
+
+<div class="legend">
+  <span class="legend-item"><span class="legend-dot" style="background:#ed8936"></span>예약접수</span>
+  <span class="legend-item"><span class="legend-dot" style="background:#3182ce"></span>예약확정</span>
+  <span class="legend-item"><span class="legend-dot" style="background:#38a169"></span>이용완료</span>
+</div>
+
+<div class="calendar-wrap">
+  <div id="calendar"></div>
+</div>
+
+<!-- 상세 오버레이 -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-header">
+    <h2>예약 상세</h2>
+    <button class="detail-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="detail-body" id="detailBody">
+    <div class="loading-msg">항목을 선택하세요</div>
+  </div>
+</div>
+
+<script src="https://gunsancf.or.kr/vendors/FullCalendar/main.js"></script>
+<script src="https://gunsancf.or.kr/vendors/FullCalendar/locales/kr.js"></script>
+<script>
+  let calendar;
+
+  const STATUS_LABEL = {
+    regist:    '예약접수',
+    confirmed: '예약확정',
+    completed: '이용완료',
+  };
+
+  function getStatusClass(status) {
+    return 'status-' + (status || 'regist');
+  }
+
+  function getName(contents) {
+    if (!contents) return '-';
+    const item = contents.find(c => c.form_type === 'input' && c.form_name.includes('이름'));
+    return item ? item.form_value : '-';
+  }
+
+  function getPhone(contents) {
+    if (!contents) return '-';
+    const item = contents.find(c => c.form_type === 'phone');
+    if (!item) return '-';
+    return typeof item.form_value === 'object' ? item.form_value.phone : item.form_value;
+  }
+
+  function buildDateRange(start, end) {
+    // FullCalendar가 넘겨주는 start/end를 API 파라미터로 변환
+    const fmt = d => d.toISOString().replace('.000', '');
+    return `${fmt(start)} - ${fmt(end)}`;
+  }
+
+  function initCalendar() {
+    const el = document.getElementById('calendar');
+    calendar = new FullCalendar.Calendar(el, {
+      locale: 'ko',
+      initialView: 'dayGridMonth',
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'dayGridMonth,timeGridWeek,listWeek'
+      },
+      height: 'auto',
+      events: function(info, successCallback, failureCallback) {
+        const status = document.getElementById('filterStatus').value;
+        const start  = info.start;
+        const end    = info.end;
+
+        const startStr = start.toISOString().replace('.000Z', '+09:00');
+        const endStr   = end.toISOString().replace('.000Z', '+09:00');
+
+        let url = `/admin/reservations/fc?search_date_key=reservation_start_date&search_date_value=${encodeURIComponent(startStr + ' - ' + endStr)}`;
+        if (status) url += `&reservation_status=${status}`;
+
+        fetch(url, {
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(json => {
+          if (!json.result || !json.datas) { successCallback([]); return; }
+
+          const events = json.datas.map(d => {
+            const contents = d.content ? d.content.reservation_contents : [];
+            const name = getName(contents);
+            return {
+              id: d.reservation_code,
+              title: name !== '-' ? name : (d.reservable_item_name || '예약'),
+              start: d.reservation_start_date + 'T' + d.reservation_start_time,
+              end:   d.reservation_end_date   + 'T' + d.reservation_end_time,
+              className: getStatusClass(d.reservation_status),
+              extendedProps: { raw: d }
+            };
+          });
+          successCallback(events);
+        })
+        .catch(err => {
+          console.error(err);
+          failureCallback(err);
+        });
+      },
+      eventClick: function(info) {
+        showDetail(info.event.extendedProps.raw);
+      },
+      eventMouseEnter: function(info) {
+        info.el.style.opacity = '0.85';
+      },
+      eventMouseLeave: function(info) {
+        info.el.style.opacity = '1';
+      }
+    });
+    calendar.render();
+  }
+
+  function showDetail(d) {
+    const contents = d.content ? d.content.reservation_contents : [];
+    const name  = getName(contents);
+    const phone = getPhone(contents);
+    const statusLabel = STATUS_LABEL[d.reservation_status] || d.reservation_status;
+
+    const badgeClass = 'status-badge-' + (d.reservation_status || 'regist');
+
+    // 폼 항목 동적 렌더
+    const formRows = contents
+      .filter(c => c.form_type !== 'term' && c.form_type !== 'submit')
+      .map(c => {
+        let val = c.form_value;
+        if (typeof val === 'object' && val !== null) val = val.phone || JSON.stringify(val);
+        if (!val) val = '-';
+        return `<div class="detail-row"><dt>${c.form_name}</dt><dd>${val}</dd></div>`;
+      }).join('');
+
+    document.getElementById('detailBody').innerHTML = `
+      <span class="detail-status ${badgeClass}">${statusLabel}</span>
+
+      <div class="detail-section">
+        <h3>예약 정보</h3>
+        <div class="detail-row"><dt>예약코드</dt><dd>${d.reservation_code}</dd></div>
+        <div class="detail-row"><dt>시설명</dt><dd>${d.reservable_item_name || '-'}</dd></div>
+        <div class="detail-row"><dt>예약일시</dt><dd>${d.reservation_start_date} ${d.reservation_start_time.slice(0,5)} ~ ${d.reservation_end_time.slice(0,5)}</dd></div>
+        <div class="detail-row"><dt>신청일</dt><dd>${d.regist_date || '-'}</dd></div>
+        <div class="detail-row"><dt>확정일</dt><dd>${d.confirmed_date || '-'}</dd></div>
+      </div>
+
+      <div class="detail-section">
+        <h3>예약자 정보</h3>
+        <div class="detail-row"><dt>이름</dt><dd>${name}</dd></div>
+        <div class="detail-row"><dt>연락처</dt><dd>${phone}</dd></div>
+        ${formRows}
+      </div>
+
+      <div class="detail-section">
+        <h3>관리자 이동</h3>
+        <a href="/admin/reservations/${d.reservation_code}" 
+           target="_blank"
+           style="display:inline-block;padding:8px 16px;background:#1a3a6b;color:#fff;border-radius:6px;font-size:13px;text-decoration:none;">
+          관리자 상세 페이지 →
+        </a>
+      </div>
+    `;
+
+    document.getElementById('detailOverlay').style.display = 'block';
+    document.getElementById('detailPanel').classList.add('open');
+  }
+
+  function closeDetail() {
+    document.getElementById('detailOverlay').style.display = 'none';
+    document.getElementById('detailPanel').classList.remove('open');
+  }
+
+  function refreshCalendar() {
+    if (calendar) calendar.refetchEvents();
+  }
+
+  document.getElementById('filterStatus').addEventListener('change', refreshCalendar);
+
+  document.addEventListener('DOMContentLoaded', initCalendar);
+</script>
+</body>
+</html>
